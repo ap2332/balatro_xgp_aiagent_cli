@@ -93,6 +93,10 @@ Each example below is an independent command after `bal.exe --background`. Direc
 Background `play` automatically collects ordinary round payouts and returns the shop, score and target. Set `"auto_cashout":false` in JSONL to stop at the payout. Inspect live state on any unconfirmed result. Navigation relies on game focus and unlocked choices. Profile switching, seeded Red Deck at White Stake and targeted Tarot use were tested. Challenge start and higher stakes still need live verification.
 
 
+## Controller focus in 0.6.1
+
+Use **bal.exe --background focus-blind** to restore focus without starting the round. Background **blind** restores focus automatically. See [recovery limits and sandbox errors](AGENT-GUIDE.md#blind-selection-in-061).
+
 ## Interface
 
 Use `bal.exe json` for a stream of requests and responses on stdin and stdout. Plain JSON mode defaults to WGS. Background JSON defaults to live state. Specify `source` explicitly for automation. Use a fresh revision from the same source for actions and waits.

@@ -8,7 +8,7 @@ using System.Linq;
 using System.IO;
 using System.Text;
 using System.Reflection;
-[assembly:AssemblyVersion("0.6.0.0")]
+[assembly:AssemblyVersion("0.6.1.0")]
 partial class Bal {
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int left,top,right,bottom; }
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h,out Rect r);
@@ -26,6 +26,19 @@ partial class Bal {
     static IntPtr win;
     static Rectangle view;
     static void Check(bool ok,string reason) { if(!ok) throw new Exception(reason); }
+    [DllImport("advapi32.dll")]
+    static extern bool GetTokenInformation(IntPtr token,int kind,out int value,int size,out int needed);
+    static bool RestrictedSession(){
+        int flag,size;
+        using(var identity=System.Security.Principal.WindowsIdentity.GetCurrent()){
+            if(GetTokenInformation(identity.Token,29,out flag,4,out size)&&flag!=0)return true;
+        }
+        return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            .IndexOf(@"\AC\#!sandbox.",StringComparison.OrdinalIgnoreCase)>=0;
+    }
+    static void CheckVisibility(bool visible){
+        if(!visible&&RestrictedSession())throw new UnauthorizedAccessException("SANDBOX_RESTRICTED");
+    }
     static bool Match(Process p) {
         try {
             uint n=256;

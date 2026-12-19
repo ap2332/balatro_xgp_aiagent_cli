@@ -39,3 +39,9 @@ Use [goal commands](README.md#goal-commands-in-060) instead of raw buttons. Insp
     {"op":"challenge","profile":3,"index":1,"revision":"<revision>"}
     {"op":"use","index":1,"cards":[1,2],"revision":"<revision>","fields":["hand","consumables"]}
     {"op":"play","cards":[1,2],"auto_cashout":true,"revision":"<revision>","fields":["phase","money","shop","hand"]}
+
+## Blind selection in 0.6.1
+
+Run `bal.exe --background focus-blind` to restore controller focus without accepting the blind. `bal.exe --background blind` does this automatically and confirms once. Both support JSONL with a live revision and execute flag. The CLI stops after four unchanged directional inputs or eight moves total. It retries transient snapshot transitions twice. A failed search or unconfirmed selection triggers a 30 second cooldown on matching revisions.
+
+Stop on `FOCUS_EXHAUSTED`, `FOCUS_COOLDOWN` or unconfirmed input. Read live state before deciding what to do next. `SANDBOX_RESTRICTED` means visibility is limited. Check permissions in the game desktop session. A null running value means unknown.

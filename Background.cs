@@ -14,7 +14,7 @@ partial class Bal {
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
     static object InputInfo(){
         var games=Process.GetProcessesByName("love").Where(Match).ToArray();
-        Check(games.Length==1,"Expected one running Microsoft Store Balatro game");
+        CheckVisibility(games.Length>0);Check(games.Length==1,"Expected one running Microsoft Store Balatro game");
         var game=games[0];
         win=game.MainWindowHandle;
         return new{background=background,foreground=GetForegroundWindow()==win,minimized=IsIconic(win)};

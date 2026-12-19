@@ -98,3 +98,7 @@ JSON 動作預設只預覽。確認牌局與操作後，才把 `execute` 改為 
 - `blind` 接受目前選取的盲注，`next` 離開商店，`reroll` 重抽。
 - `use 1 1,2` 選取手牌 1、2，再使用第一張消耗牌。省略手牌位置會保留既有選取。
 - `play` 過關後預設自動收款並回傳商店。JSONL 可設 `"auto_cashout":false` 停在結算。若回傳未確認，先重讀狀態再決定下一步。
+
+## 0.6.1 焦點恢復
+
+`bal.exe --background focus-blind` 只移動焦點。`bal.exe --background blind` 自動找回焦點後確認一次。連續 4 步無變化或累計 8 步仍失敗就停止。相同失敗狀態會冷卻 30 秒。遇到 `SANDBOX_RESTRICTED` 表示權限受限，遊戲是否執行仍未知。

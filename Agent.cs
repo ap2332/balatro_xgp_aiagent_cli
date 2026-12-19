@@ -5,11 +5,11 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 
 partial class Bal {
     static readonly string[] Queries="schema catalog live state inspect full runs wait".Split();
-    static readonly string[] Actions="main-menu new-menu profile new-run challenge continue use pad select clear play discard sort blind skip cashout next buy pack voucher reroll click right hover drag".Split();
+    static readonly string[] Actions="focus-blind main-menu new-menu profile new-run challenge continue use pad select clear play discard sort blind skip cashout next buy pack voucher reroll click right hover drag".Split();
     static object Schema(){
         return new{
-            version="0.6.0",protocol="JSON Lines",queries=Queries,actions=Actions,
-            background_actions="blind next cashout reroll main-menu new-menu profile new-run challenge continue use pad select clear play discard".Split(),buttons=Buttons,
+            version="0.6.1",protocol="JSON Lines",queries=Queries,actions=Actions,
+            background_actions="blind next cashout reroll focus-blind main-menu new-menu profile new-run challenge continue use pad select clear play discard".Split(),buttons=Buttons,
             required=new{all="op",actions="revision (64 hex characters)",wait="revision",
                 new_run="profile (1..3), deck (b_*), stake (1..8), optional seed (1..8 A-Z/0-9)",challenge="profile and index (1..20)",profile="profile (1..3)",use="index in consumables, optional cards array for hand targets",
                 select_play_discard="cards: 1-5 distinct one-based indices",sort="by: rank or suit",
@@ -57,7 +57,9 @@ partial class Bal {
         }catch(Exception e){
             ResetReader();
             string msg=e.Message;
-            if(touched)code="INPUT_UNCERTAIN";
+            if(msg=="FOCUS_EXHAUSTED"||msg=="FOCUS_COOLDOWN")code=msg;
+            else if(e is UnauthorizedAccessException && RestrictedSession())code="SANDBOX_RESTRICTED";
+            else if(touched)code="INPUT_UNCERTAIN";
             else if(msg=="Live table unavailable"||msg=="Game table not found")code="LIVE_STATE_UNAVAILABLE";
             else if(e is UnauthorizedAccessException)code="ACCESS_DENIED";
             else if(code=="REQUEST_FAILED"){
@@ -68,7 +70,8 @@ partial class Bal {
             }
             bool retry=(code=="TRANSITION"||code=="LIVE_STATE_UNAVAILABLE")&&!touched&&Queries.Contains(op);
             Console.WriteLine(json.Serialize(new{ok=false,request_id=id,error_code=code,error=msg,retryable=retry,
-                suggested_action=code.StartsWith("INVALID")?"check_schema":"read_state",input_may_have_started=touched}));
+                suggested_action=code=="SANDBOX_RESTRICTED"?"check_desktop_permissions":
+                    code.StartsWith("FOCUS_")?"stop_and_inspect_focus":code.StartsWith("INVALID")?"check_schema":"read_state",input_may_have_started=touched}));
             Console.Out.Flush();return 1;
         }
     }

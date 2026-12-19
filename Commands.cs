@@ -232,7 +232,7 @@ partial class Bal {
             if(args.Length==1 && args[0]=="--pad-host")return ServePad();
             if(args.Length>0 && args[0]=="--background"){background=true;args=args.Skip(1).ToArray();}
             if(args.Length==0||args[0]=="help"||args[0]=="--help"||args[0]=="-h"){
-                Console.WriteLine("bal 0.6.0 | catalog | --background profile/new-menu/new-run/challenge/continue/main-menu/use/blind/next/cashout/reroll | schema | pad-status | pad-connect | pad-disconnect | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
+                Console.WriteLine("bal 0.6.1 | catalog | --background focus-blind/profile/new-menu/new-run/challenge/continue/main-menu/use/blind/next/cashout/reroll | schema | pad-status | pad-connect | pad-disconnect | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
                 return 0;
             }
             string op=args[0];
@@ -252,7 +252,9 @@ partial class Bal {
             if(op=="runs")return AgentReply("{\"op\":\"runs\"}");
             if(op=="test"){RunTests();return 0;}
             if(op=="status"){
-                Console.WriteLine(json.Serialize(new{running=Process.GetProcessesByName("love").Any(Match),runs=Runs().Count()}));return 0;
+                bool visible=Process.GetProcessesByName("love").Any(Match);
+                CheckVisibility(visible);
+                Console.WriteLine(json.Serialize(new{running=visible,runs=Runs().Count()}));return 0;
             }
             if(op=="shot"){
                 Check(!background,"No desktop capture in background mode");
@@ -280,6 +282,13 @@ partial class Bal {
                 else Check(args.Length==1,"Unexpected arguments");
             }
             return AgentReply(json.Serialize(q));
-        }catch(Exception e){Console.WriteLine(json.Serialize(new{ok=false,error=e.Message}));return 1;}
+        }catch(Exception e){
+            if(e is UnauthorizedAccessException){
+                Console.WriteLine(json.Serialize(new{ok=false,running=(bool?)null,error=e.Message,
+                    error_code=RestrictedSession()?"SANDBOX_RESTRICTED":"ACCESS_DENIED",retryable=false,
+                    suggested_action="check_desktop_permissions"}));return 1;
+            }
+            Console.WriteLine(json.Serialize(new{ok=false,error=e.Message}));return 1;
+        }
     }
 }

@@ -15,7 +15,7 @@ partial class Bal {
         IntPtr h;
         public Live(){
             var games=Process.GetProcessesByName("love").Where(Match).ToArray();
-            Check(games.Length==1,"Expected one Store Balatro game");
+            CheckVisibility(games.Length>0);Check(games.Length==1,"Expected one Store Balatro game");
             h=OpenProcess(0x410,false,games[0].Id);
             uint n=256;var name=new StringBuilder(256);
             if(h==IntPtr.Zero||GetPackageFamilyName(h,ref n,name)!=0||name.ToString()!=Family){
@@ -156,6 +156,16 @@ partial class Bal {
             foreach(var child in ArrayPart(Field(node,"children")))Walk(child,rows,depth+1);
         }
         public Map Snapshot(){
+            for(int attempt=0;;attempt++){
+                try{return ReadSnapshot();}
+                catch(InvalidOperationException){
+                    if(attempt>=2)throw;
+                    tables.Clear();
+                    System.Threading.Thread.Sleep(100);
+                }
+            }
+        }
+        Map ReadSnapshot(){
             var sw=Stopwatch.StartNew();
             if(root==0)root=Find();
             tables.Clear();

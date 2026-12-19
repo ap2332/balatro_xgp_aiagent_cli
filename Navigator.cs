@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
 partial class Bal {
-    static readonly string[] Goals="blind next cashout reroll main-menu new-menu profile new-run challenge continue use".Split();
+    static readonly string[] Goals="focus-blind blind next cashout reroll main-menu new-menu profile new-run challenge continue use".Split();
     sealed class Navigator {
         readonly Live live;
         Map s;
@@ -31,6 +31,43 @@ partial class Bal {
         void Seek(Func<bool> done,string direction,int limit){
             for(int i=0;i<limit&&!done();i++)MoveKey(direction);
             Check(done(),"Requested control unavailable");
+        }
+        // Keep only the most recent failed revisions per operation, independent of CLI lifetime.
+        bool Cooling(string op){
+            using(var store=System.IO.IsolatedStorage.IsolatedStorageFile.GetUserStoreForAssembly()){
+                if(!store.FileExists(op)||store.GetLastWriteTime(op)<DateTimeOffset.UtcNow.AddSeconds(-30))return false;
+                using(var input=new System.IO.StreamReader(store.OpenFile(op,System.IO.FileMode.Open,System.IO.FileAccess.Read)))
+                    return input.ReadToEnd().Split(' ').Contains((string)s["revision"]);
+            }
+        }
+        void RememberFailure(string op,Map initial){
+            using(var store=System.IO.IsolatedStorage.IsolatedStorageFile.GetUserStoreForAssembly())
+            using(var output=new System.IO.StreamWriter(store.CreateFile(op)))
+                output.Write(initial["revision"]+" "+s["revision"]);
+        }
+        bool ReadyHand(Map before){
+            return !Paused && Object.Equals(s["phase"],"hand") && ListOf(s,"hand").Length>0 &&
+                Object.Equals(s["profile"],profile) && Object.Equals(s["seed"],before["seed"]);
+        }
+        bool BlindReady {get{return Button=="select_blind" && Object.Equals(s["controller"],true);}}
+        int FocusBlind(){
+            var initial=s;
+            Check(!Paused && Object.Equals(s["phase"],"blind_select"),"Not selecting blind");
+            if(BlindReady)return 0;
+            // Share a short backoff across separate invocations on the same desktop.
+            Check(!Cooling("focus"),"FOCUS_COOLDOWN");
+            int moves=0,unchanged=0;
+            foreach(var key in new[]{"Left","Down","Right","Up","Left","Down","Right","Up"}){
+                var prior=s["revision"];
+                MoveKey(key,170);moves++;
+                foreach(string field in new[]{"profile","seed","round","ante","phase","blind_on_deck","paused"})
+                    Check(Object.Equals(initial[field],s[field]),"Blind selection changed");
+                if(BlindReady)return moves;
+                unchanged=Object.Equals(prior,s["revision"])?unchanged+1:0;
+                if(unchanged>=4)break;
+            }
+            RememberFailure("focus",initial);
+            throw new Exception("FOCUS_EXHAUSTED");
         }
         void Open(bool main){
             if(Menu && !Paused){
@@ -148,9 +185,17 @@ partial class Bal {
             Check(Object.Equals(live.Snapshot()["revision"],s["revision"]),"State changed during connection");
             bool ok=false;
             switch(op){
-                case "blind":
+                case "focus-blind":case "blind":
+                    int moves=FocusBlind();
+                    if(op=="focus-blind")return new{ok=true,status="focused",moves=moves,state=s};
                     Check(!Paused&&Object.Equals(s["phase"],"blind_select"),"Not selecting blind");
-                    Press("select_blind",2700);ok=Object.Equals(s["phase"],"hand");break;
+                    Check(!Cooling("confirm"),"FOCUS_COOLDOWN");
+                    var focused=s;
+                    Press("select_blind",750);
+                    for(int poll=0;poll<20 && !Paused && !ReadyHand(focused);poll++)Refresh(250);
+                    ok=ReadyHand(focused);
+                    if(!ok)RememberFailure("confirm",focused);
+                    break;
                 case "next":case "reroll":
                     Check(!Paused&&Object.Equals(s["phase"],"shop"),"Not shopping");
                     string key=op=="next"?"y":"x";
