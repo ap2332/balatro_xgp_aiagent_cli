@@ -109,7 +109,7 @@ partial class Bal {
                 bool up=highlights.Contains(c);
                 if(area=="hand" && up)selected.Add(i+1);
                 return (object)new{index=i+1,id=Val(c,"config.center.key"),card=Val(c,"config.card_key"),
-                    rank=Val(c,"base.value"),suit=Val(c,"base.suit"),name=Val(c,"ability.name"),
+                    set=Val(c,"ability.set"),enhancement=Object.Equals(Val(c,"ability.set"),"Enhanced")?Val(c,"config.center.key"):null,ability=Values(Field(c,"ability"),1),rank=Val(c,"base.value"),suit=Val(c,"base.suit"),name=Val(c,"ability.name"),
                     cost=Val(c,"cost"),sell_cost=Val(c,"sell_cost"),debuff=Val(c,"debuff"),
                     highlighted=up,sort_id=Val(c,"sort_id"),seal=Val(c,"seal"),edition=Val(c,"edition.type"),
                     facing=Val(c,"facing"),eternal=Val(c,"ability.eternal"),rental=Val(c,"ability.rental"),
@@ -117,6 +117,44 @@ partial class Bal {
             }).ToArray();
         }
         static readonly string[] Phases={"SELECTING_HAND","HAND_PLAYED","DRAW_TO_HAND","GAME_OVER","SHOP","BLIND_SELECT","ROUND_EVAL","MENU","TAROT_PACK","PLANET_PACK","SPECTRAL_PACK","STANDARD_PACK","BUFFOON_PACK","NEW_ROUND","PLAY_TAROT","RUN_INFO","TUTORIAL"};
+        Map Values(long t,int depth=0){
+            var result=new Map();
+            if(Tag(t)!=11)return result;
+            Field(t,"key");
+            Dictionary<string,long> entries;
+            if(tables.TryGetValue(t,out entries))foreach(var pair in entries){
+                var value=Scalar(pair.Value);
+                if(value!=null)result[pair.Key]=value;
+                else if(depth>0 && Tag(pair.Value)==11)result[pair.Key]=Values(pair.Value,depth-1);
+            }
+            return result;
+        }
+        public Map Catalog(){
+            root=Find();
+            var result=new Map();
+            foreach(var name in "P_CENTERS P_BLINDS P_TAGS P_SEALS P_CARDS".Split()){
+                var items=Values(Field(root,name),1);
+                foreach(var pair in items){
+                    var m=pair.Value as Map;
+                    if(m!=null)m["config"]=Values(PathTo(root,name+"."+pair.Key+".config"),2);
+                }
+                result[name]=items.Where(p=>name!="P_CENTERS"||Get(p.Value,"set")!=null).ToDictionary(p=>p.Key,p=>p.Value);
+            }
+            result["challenges"]=ArrayPart(Field(root,"CHALLENGES")).Select(x=>Fields(x,"id name deck.type")).ToArray();
+            return result;
+        }
+        void Walk(long node,List<Map> rows,int depth){
+            if(depth>32 || rows.Count>300 || Tag(node)!=11)return;
+            var c=Field(node,"config");
+            if(Val(c,"button")!=null||Val(c,"id")!=null||Val(c,"focus_args.type")!=null||Val(c,"func")!=null){
+                var row=Fields(c,"id button func ref_value chosen choice ref_table.chosen focus_args.type ref_table.opt_callback ref_table.current_option");
+                if(Object.Equals(Val(c,"func"),"text_input")&&Object.Equals(Val(c,"ref_table.ref_value"),"setup_seed"))row["seed"]=Val(c,"ref_table.ref_table.setup_seed");
+                row["focused"]=node==PathTo(root,"CONTROLLER.focused.target");
+                rows.Add(row);
+            }
+            Walk(PathTo(c,"object.UIRoot"),rows,depth+1);
+            foreach(var child in ArrayPart(Field(node,"children")))Walk(child,rows,depth+1);
+        }
         public Map Snapshot(){
             var sw=Stopwatch.StartNew();
             if(root==0)root=Find();
@@ -158,6 +196,19 @@ partial class Bal {
             s["controller"]=Val(g,"CONTROLLER.HID.controller");
             s["focus_button"]=Val(g,"CONTROLLER.focused.target.config.button")??Val(g,"CONTROLLER.hovering.target.config.button");
             s["paused"]=Val(g,"SETTINGS.paused");
+            s["profile"]=Val(g,"SETTINGS.profile");
+            s["focus"]=Fields(focus,"config.id config.button config.func config.ref_value config.choice config.ref_table.id config.ref_table.current_option config.ref_table.opt_callback config.ref_table.cycle_config.current_option config.ref_table.cycle_config.opt_callback");
+            s["seeded"]=Val(game,"seeded");
+            s["used_vouchers"]=Values(Field(game,"used_vouchers"));
+            s["active_tags"]=ArrayPart(Field(game,"tags")).Select(x=>Fields(x,"key name triggered")).ToArray();
+            s["challenge"]=Val(game,"challenge");
+            s["seed"]=Val(game,"pseudorandom.seed");
+            var rows=new List<Map>();Walk(PathTo(g,"OVERLAY_MENU.UIRoot"),rows,0);s["rows"]=rows.Where(x=>!Convert.ToString(x["button"]).Contains("delete")).ToList();
+            s["button"]=Val(focus,"config.button");s["focus_id"]=Val(focus,"config.id");
+            s["setup_mode"]=Val(g,"SETTINGS.current_setup");s["setup_deck"]=Val(game,"viewed_back.effect.center.key");
+            s["setup_stake"]=rows.Where(x=>Object.Equals(x["ref_table.opt_callback"],"change_stake")).Select(x=>x["ref_table.current_option"]).FirstOrDefault();
+            s["editing"]=Val(g,"CONTROLLER.text_input_hook.config.ref_table.ref_value");
+            s["setup_seed"]=Val(g,"setup_seed");
             var hands=new Map();
             foreach(var name in "High Card|Pair|Two Pair|Three of a Kind|Straight|Flush|Full House|Four of a Kind|Straight Flush|Five of a Kind|Flush House|Flush Five".Split('|'))
                 hands[name]=Fields(PathTo(game,"hands."+name),"level chips mult played");

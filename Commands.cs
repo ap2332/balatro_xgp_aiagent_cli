@@ -121,6 +121,7 @@ partial class Bal {
         {
             Map s=live.Snapshot();
             if(op=="live"||op=="state"||op=="inspect")return new{ok=true,state=s};
+            Check(!q.ContainsKey("auto_cashout")||q["auto_cashout"] is bool,"Expected boolean auto_cashout");
             bool wait=op=="wait";
             string rev=Get(q,"revision") as string;
             if(rev==null && direct && !wait)rev=(string)s["revision"];
@@ -128,6 +129,7 @@ partial class Bal {
             int timeout=Number(q,"timeout_ms",0,60000,9500);
             if(!wait){
                 Check(rev==(string)s["revision"],"Stale live revision");
+                if(background&&Goals.Contains(op))return new Navigator(live,s).Execute(q,op);
                 Check(Ready(s),"Game transitioning");
                 if(background)Check(op=="select"||op=="clear"||op=="play"||op=="discard","Use pad for menu operations");
                 var plan=Plan(q,s);
@@ -151,6 +153,21 @@ partial class Bal {
                 catch(InvalidOperationException){candidate=null;Thread.Sleep(60);continue;}
                 var next=(string)last["revision"];
                 if(next!=rev && Completed(op,s,last)){
+                    if(candidate==next && background && op=="play" && !Object.Equals(Get(q,"auto_cashout"),false)
+                        && Object.Equals(last["phase"],"round_eval") && !Object.Equals(last["won"],true)){
+                        for(int i=0;i<45;i++){
+                            Thread.Sleep(180);last=live.Snapshot();
+                            if(!Object.Equals(last["phase"],"round_eval")||Object.Equals(last["paused"],true)
+                                ||!Object.Equals(last["profile"],s["profile"])||!Object.Equals(last["seed"],s["seed"]))break;
+                            if(!Object.Equals(last["button"],"cash_out"))continue;
+                            var score=last["score"];var target=s["target"];
+                            if(!Object.Equals(live.Snapshot()["revision"],last["revision"]))continue;
+                            Tap(live,"A");Thread.Sleep(2200);last=live.Snapshot();
+                            bool paid=Object.Equals(last["phase"],"shop");
+                            return new{ok=paid,status=paid?"cashed_out":"unconfirmed",score=score,target=target,input_sent=true,state=last};
+                        }
+                        return new{ok=false,status="cashout_unconfirmed",input_sent=true,state=last};
+                    }
                     if(candidate==next)return new{ok=true,status="live_changed",input_sent=!wait,elapsed_ms=timer.ElapsedMilliseconds,state=last};
                     candidate=next;
                 }else candidate=null;
@@ -164,6 +181,7 @@ partial class Bal {
     static object Request(Map q){
         string op=Get(q,"op") as string;
         Check(!String.IsNullOrEmpty(op),"Missing op");
+        if(op=="catalog"){using(var reader=new Live())return new{ok=true,state=reader.Catalog()};}
         if(op=="pad")return PadCommand(q);
         Check(!q.ContainsKey("source")||Object.Equals(q["source"],"live")||Object.Equals(q["source"],"wgs"),"Unknown source");
         if(background && !q.ContainsKey("source") && op!="full" && op!="runs")q["source"]="live";
@@ -214,10 +232,11 @@ partial class Bal {
             if(args.Length==1 && args[0]=="--pad-host")return ServePad();
             if(args.Length>0 && args[0]=="--background"){background=true;args=args.Skip(1).ToArray();}
             if(args.Length==0||args[0]=="help"||args[0]=="--help"||args[0]=="-h"){
-                Console.WriteLine("bal 0.5.1 | schema | pad-status | pad-connect | pad-disconnect | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
+                Console.WriteLine("bal 0.6.0 | catalog | --background profile/new-menu/new-run/challenge/continue/main-menu/use/blind/next/cashout/reroll | schema | pad-status | pad-connect | pad-disconnect | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
                 return 0;
             }
             string op=args[0];
+            if(op=="catalog"){using(var reader=new Live())Console.WriteLine(json.Serialize(reader.Catalog()));return 0;}
             if(op=="schema"){Console.WriteLine(json.Serialize(Schema()));return 0;}
             if(op=="pad-connect"||op=="pad-status"||op=="pad-disconnect"){
                 Console.WriteLine(json.Serialize(PadCall(op=="pad-connect"?KeepOp:op=="pad-status"?StatusOp:StopOp)));return 0;
@@ -247,7 +266,11 @@ partial class Bal {
             if(op=="wait"){Check(args.Length==2,"Pass revision");q["revision"]=args[1];}
             else{
                 direct=true;q["source"]="live";
-                if(op=="click"||op=="hover"||op=="right"){
+                if(op=="profile"){Check(args.Length==2,"Pass profile");q["profile"]=int.Parse(args[1]);}
+                else if(op=="use"){Check(args.Length==2||args.Length==3,"Pass index [targets]");q["index"]=int.Parse(args[1]);if(args.Length==3)q["cards"]=args[2].Split(',').Select(int.Parse).ToArray();}
+                else if(op=="new-run"){Check(args.Length==4||args.Length==5,"Pass profile deck stake [seed]");q["profile"]=int.Parse(args[1]);q["deck"]=args[2];q["stake"]=int.Parse(args[3]);if(args.Length==5)q["seed"]=args[4];}
+                else if(op=="challenge"){Check(args.Length==3,"Pass profile index");q["profile"]=int.Parse(args[1]);q["index"]=int.Parse(args[2]);}
+                else if(op=="click"||op=="hover"||op=="right"){
                     Check(args.Length==3,"Expected X Y");q["x"]=int.Parse(args[1]);q["y"]=int.Parse(args[2]);q["timeout_ms"]=400;
                 }else if(op=="select"||op=="play"||op=="discard"){
                     Check(args.Length==2,"Expected positions");q["cards"]=args[1].Split(',').Select(int.Parse).ToArray();

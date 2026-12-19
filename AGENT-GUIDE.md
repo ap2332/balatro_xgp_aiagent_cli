@@ -30,3 +30,12 @@ Check the actual selection, phase and score after each command. Selection is rev
 Run `Test-Agent.ps1` in PowerShell to check discovery, input type validation, request correlation, stream recovery and offline self-tests. It sends no game input.
 
 For LIVE_STATE_UNAVAILABLE, issue a fresh live read after a short delay. If repeated, check that the game is ready and the build is supported. A failed action must be reconciled against current state before considering more input. Only read-only requests can be marked retryable.
+
+## Goal commands
+
+Use [goal commands](README.md#goal-commands-in-060) instead of raw buttons. Inspect `profile` before any run change. Use `catalog` once per session. On a normal win, background play includes the payout. If the state is already `shop`, do not send another cashout. Examples are previews.
+
+    {"op":"new-run","profile":3,"deck":"b_red","stake":1,"seed":"TEST1234","revision":"<revision>"}
+    {"op":"challenge","profile":3,"index":1,"revision":"<revision>"}
+    {"op":"use","index":1,"cards":[1,2],"revision":"<revision>","fields":["hand","consumables"]}
+    {"op":"play","cards":[1,2],"auto_cashout":true,"revision":"<revision>","fields":["phase","money","shop","hand"]}

@@ -1,6 +1,6 @@
 # Balatro XGP AI Agent CLI · 日本語
 
-[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
+[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [0.6.0 図鑑、プロフィール切替、新規ラン、自動精算](README.md#goal-commands-in-060)
 
 **PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
 

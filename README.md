@@ -65,13 +65,33 @@ Close Balatro first. Run the launcher and let it finish. It temporarily sets `SD
 
 Send one request per line. Start with `{"op":"live","fields":["phase","focus_area","focus_index","focus_button","selected","shortcuts"]}`. Check focus before sending a button. Hold Escape to interrupt between taps. Recheck the selection after any interruption.
 
-Background mode supports `select`, `clear`, `play`, `discard` and `pad`. It never falls back to the mouse. Keep the JSONL process open to reuse the live reader. Separate CLI calls share one virtual controller per Windows user and session. **After five minutes of inactivity the controller disconnects automatically.** The next controller action reconnects it.
+See `schema.background_actions` for supported operations. It never falls back to the mouse. Keep the JSONL process open to reuse the live reader. Separate CLI calls share one virtual controller per Windows user and session. **After five minutes of inactivity the controller disconnects automatically.** The next controller action reconnects it.
 
 | Command | Behavior |
 |---|---|
 | `bal.exe pad-status` | Check remaining milliseconds without extending the timeout |
 | `bal.exe pad-connect` | Connect or reset the timer without pressing a button |
 | `bal.exe pad-disconnect` | Release the controller immediately, leaving the driver installed |
+
+## Goal commands in 0.6.0
+
+Use `bal.exe catalog` to read the running game's card definitions, decks, editions, seals, boosters, vouchers, tags, blinds and challenge IDs. Use `live` for the current inventory, hand, shop, owned vouchers and active tags. Card entries include `enhancement`, `edition`, `seal` and `ability`. Missing modifiers are null. Prefer numeric config values over legacy effect labels.
+
+Each example below is an independent command after `bal.exe --background`. Direct commands execute immediately. **Starting a run or challenge can replace the active run on that profile.** The requested profile must already be active. There is no profile deletion command.
+
+| Command | Result |
+|---|---|
+| `main-menu` | Return to the title screen |
+| `profile 3` | Load an existing profile from the title screen |
+| `continue` | Resume a saved game from the title screen |
+| `new-menu` | Open new run setup without starting |
+| `new-run 3 b_red 1 TEST1234` | Start on profile 3 with the Red Deck at White Stake. Omit the seed for a random run |
+| `challenge 3 1` | Start challenge 1 if unlocked on profile 3 |
+| `blind`, `cashout`, `next`, `reroll` | Accept the focused blind, collect winnings, leave the shop or reroll |
+| `use 1 1,2` | Select hand positions 1 and 2, then use consumable 1. Omit targets to keep the selection |
+
+Background `play` automatically collects ordinary round payouts and returns the shop, score and target. Set `"auto_cashout":false` in JSONL to stop at the payout. Inspect live state on any unconfirmed result. Navigation relies on game focus and unlocked choices. Profile switching, seeded Red Deck at White Stake and targeted Tarot use were tested. Challenge start and higher stakes still need live verification.
+
 
 ## Interface
 

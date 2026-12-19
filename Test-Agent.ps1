@@ -3,6 +3,10 @@ $ErrorActionPreference='Stop'
 $exe=Join-Path $PSScriptRoot 'bal.exe'
 $schema=& $exe schema | ConvertFrom-Json
 if($LASTEXITCODE -ne 0 -or $schema.protocol -ne 'JSON Lines' -or $schema.actions -notcontains 'play'){throw 'Invalid operation catalog'}
+foreach($op in "use","new-run","challenge","profile","new-menu","main-menu","continue","blind","cashout","next","reroll"){
+    if($schema.background_actions -notcontains $op){throw "Missing background action $op"}
+}
+if($schema.queries -notcontains "catalog" -or ($schema.actions -match "delete")){throw "Unexpected schema"}
 $cases=@(
     '{"op":"schema","request_id":"first"}'
     '{"op":"unknown","request_id":"bad"}'

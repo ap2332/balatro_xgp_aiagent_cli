@@ -39,6 +39,7 @@ partial class Bal {
     }
     static Map Tap(Live reader,string key){
         ResolveButton(key);InputInfo();
+        if(key=="A")Check(!Convert.ToString(reader.Snapshot()["button"]).Contains("delete"),"Deletion is unavailable");
         Check(!IsIconic(win)&&GetAsyncKeyState(27)>=0,"Minimized or cancelled");
         reader.Snapshot();
         touched=true;

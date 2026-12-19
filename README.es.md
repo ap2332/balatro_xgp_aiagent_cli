@@ -1,6 +1,6 @@
 # Balatro XGP AI Agent CLI · Español
 
-[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
+[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [0.6.0 Catálogo, perfiles, nuevas partidas y cobro automático](README.md#goal-commands-in-060)
 
 **PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
 

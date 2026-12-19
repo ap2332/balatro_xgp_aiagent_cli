@@ -4,17 +4,18 @@ using System.Collections.Generic;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
 partial class Bal {
-    static readonly string[] Queries="schema live state inspect full runs wait".Split();
-    static readonly string[] Actions="pad select clear play discard sort blind skip cashout next buy pack voucher reroll click right hover drag".Split();
+    static readonly string[] Queries="schema catalog live state inspect full runs wait".Split();
+    static readonly string[] Actions="main-menu new-menu profile new-run challenge continue use pad select clear play discard sort blind skip cashout next buy pack voucher reroll click right hover drag".Split();
     static object Schema(){
         return new{
-            version="0.5.1",protocol="JSON Lines",queries=Queries,actions=Actions,
-            background_actions="pad select clear play discard".Split(),buttons=Buttons,
+            version="0.6.0",protocol="JSON Lines",queries=Queries,actions=Actions,
+            background_actions="blind next cashout reroll main-menu new-menu profile new-run challenge continue use pad select clear play discard".Split(),buttons=Buttons,
             required=new{all="op",actions="revision (64 hex characters)",wait="revision",
+                new_run="profile (1..3), deck (b_*), stake (1..8), optional seed (1..8 A-Z/0-9)",challenge="profile and index (1..20)",profile="profile (1..3)",use="index in consumables, optional cards array for hand targets",
                 select_play_discard="cards: 1-5 distinct one-based indices",sort="by: rank or suit",
                 pad="button: case sensitive, --background only",buy_pack_voucher="index: one-based",
                 click_right_hover="x y: 0..1919, 0..1079",drag="x y to_x to_y"},
-            optional=new{source="live or wgs",fields="array of top-level state field names",timeout_ms="0..60000",
+            optional=new{auto_cashout="background play, default true",source="live or wgs",fields="array of top-level state field names",timeout_ms="0..60000",
                 execute="boolean, defaults to false",request_id="string for correlation only"},
             safety="JSON actions preview unless execute=true. Direct action commands execute immediately. Never retry input blindly.",
             exits=new{success=0,error=1,unconfirmed=2},

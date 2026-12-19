@@ -1,6 +1,6 @@
 # Balatro XGP AI Agent CLI
 
-[English](README.md) · [下載最新版](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [Agent 操作指南](AGENT-GUIDE.md) · [JSONL 指令表](README.md#interface)
+[English](README.md) · [下載最新版](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [Agent 操作指南](AGENT-GUIDE.md) · [JSONL 指令表](README.md#interface) · [0.6.0 圖鑑、切換個人檔案、開新局與自動收款](README.md#goal-commands-in-060)
 
 適用於 Windows x64 的 **PC Game Pass 與 Microsoft Store 版 Balatro**。AI Agent 可以直接讀取手牌、分數、小丑和商店商品，預覽操作後再送出指令，無須截圖辨識。
 
@@ -65,7 +65,7 @@ JSON 動作預設只預覽。確認牌局與操作後，才把 `execute` 改為 
 {"op":"live","fields":["phase","focus_area","focus_index","focus_button","selected","shortcuts"]}
 ```
 
-背景模式支援 `select`、`clear`、`play`、`discard` 和 `pad`，失敗時不會改用滑鼠。牌位從左到右由 1 開始編號。需要中斷時按住 Esc，之後重新確認已選手牌。
+背景指令請查 `schema` 的 `background_actions`，失敗時不會改用滑鼠。牌位從左到右由 1 開始編號。需要中斷時按住 Esc，之後重新確認已選手牌。
 
 同一個 Windows 使用者工作階段內的指令共用一支手把。**閒置 5 分鐘後自動斷線**，下次操作會重新連線。結束 JSONL 輸入只會結束讀取程序。
 
@@ -85,3 +85,16 @@ JSON 動作預設只預覽。確認牌局與操作後，才把 `execute` 改為 
 - `full` 可能包含種子及尚未抽到的牌，請勿公開原始輸出。
 
 由 ap2332 與 Codex 共同製作，含 AI 生成內容。不含遊戲素材。授權可擇一使用 [MIT-0](LICENSE-mit-0.md)、[0BSD](LICENSE-0bsd.md) 或 [CC0](LICENSE-cc0.md)。
+
+## 0.6.0 操作範例
+
+執行 `bal.exe catalog` 讀取遊戲圖鑑。執行 `bal.exe live` 查看當前牌局。每張牌都有強化效果 `enhancement`、封蠟章 `seal` 和版本 `edition` 欄位。沒有對應效果時會回傳 null。
+
+以下各例都要加上 `bal.exe --background`。指令會立即執行，**新局與挑戰可能覆蓋該檔案目前的牌局**。新局前請核對 `profile`，本工具不提供刪除個人檔案指令。
+
+- `main-menu` 回主選單，`profile 3` 在主選單切到 P3，`continue` 繼續牌局。
+- `new-menu` 開啟新局設定。`new-run 3 b_red 1 TEST1234` 在 P3 開紅色牌組白注，省略種子可隨機開局。
+- `challenge 3 1` 在 P3 開第 1 個挑戰，需要遊戲內已解鎖。高賭注與挑戰開局仍待實測。
+- `blind` 接受目前選取的盲注，`next` 離開商店，`reroll` 重抽。
+- `use 1 1,2` 選取手牌 1、2，再使用第一張消耗牌。省略手牌位置會保留既有選取。
+- `play` 過關後預設自動收款並回傳商店。JSONL 可設 `"auto_cashout":false` 停在結算。若回傳未確認，先重讀狀態再決定下一步。

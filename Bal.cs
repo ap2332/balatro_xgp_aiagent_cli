@@ -8,7 +8,7 @@ using System.Linq;
 using System.IO;
 using System.Text;
 using System.Reflection;
-[assembly:AssemblyVersion("0.5.1.0")]
+[assembly:AssemblyVersion("0.6.0.0")]
 partial class Bal {
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int left,top,right,bottom; }
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h,out Rect r);
