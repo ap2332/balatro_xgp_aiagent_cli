@@ -6,7 +6,7 @@
 
 ## Installatie en test
 
-Pak het ZIP-bestand uit en voer deze opdrachten uit in PowerShell. De test stuurt geen invoer naar het spel.
+Pak het ZIP-bestand uit. Open PowerShell in de uitgepakte map. Voer de volgende opdrachten achtereenvolgens uit. De test stuurt geen invoer naar het spel.
 
     .\Get-Client.ps1
     .\Test-Agent.ps1

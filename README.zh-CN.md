@@ -6,7 +6,7 @@
 
 ## 安装与验证
 
-解压 ZIP，在 PowerShell 中运行以下命令。测试不会操作游戏。
+解压 ZIP 文件。在解压后的目录打开 PowerShell。依次执行以下命令。测试不会操作游戏。
 
     .\Get-Client.ps1
     .\Test-Agent.ps1

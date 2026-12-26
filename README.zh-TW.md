@@ -2,7 +2,7 @@
 
 [English](README.md) · [下載最新版](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [Agent 操作指南](AGENT-GUIDE.md) · [JSONL 指令表](README.md#interface) · [0.6.0 圖鑑、切換個人檔案、開新局與自動收款](README.md#goal-commands-in-060)
 
-適用於 Windows x64 的 **PC Game Pass 與 Microsoft Store 版 Balatro**。AI Agent 可以直接讀取手牌、分數、小丑和商店商品，預覽操作後再送出指令，無須截圖辨識。
+本工具適用於 Windows x64 上的 **PC Game Pass 與 Microsoft Store 版 Balatro**。AI Agent 可直接讀取手牌、分數、小丑牌和商店商品。先預覽操作，再送出指令。這些操作無須擷取畫面辨識。
 
 | 想做什麼 | 指令 | 注意事項 |
 |---|---|---|

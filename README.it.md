@@ -6,7 +6,7 @@
 
 ## Installazione e test
 
-Estrai lo ZIP ed esegui questi comandi in PowerShell. Il test non invia comandi al gioco.
+Estrai il file ZIP. Apri PowerShell nella cartella estratta. Esegui i comandi seguenti in ordine. Il test non invia comandi al gioco.
 
     .\Get-Client.ps1
     .\Test-Agent.ps1

@@ -6,7 +6,7 @@
 
 ## Instalação e teste
 
-Extraia o ZIP e execute estes comandos no PowerShell. O teste não envia comandos ao jogo.
+Extraia o arquivo ZIP. Abra o PowerShell na pasta extraída. Execute os comandos abaixo na ordem indicada. O teste não envia comandos ao jogo.
 
     .\Get-Client.ps1
     .\Test-Agent.ps1

@@ -4,7 +4,7 @@
 
 [Download the latest release](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [Agent guide](AGENT-GUIDE.md) · [JSONL interface](#interface)
 
-A Windows x64 command-line tool for **Balatro on PC Game Pass and the Microsoft Store**. Read hands, scores, jokers and shop offers as JSON. An agent can preview a move, send input and check the result without taking screenshots.
+This command-line tool for Windows x64 supports **Balatro on PC Game Pass and the Microsoft Store**. An agent can read hands, scores, jokers, and shop offers as JSON. The agent can preview a move before it sends input. The agent can then check the result without screenshots.
 
 | Goal | Command | Effect |
 |---|---|---|
@@ -15,8 +15,8 @@ A Windows x64 command-line tool for **Balatro on PC Game Pass and the Microsoft 
 
 ## Install and verify
 
-1. Extract the release ZIP. Open PowerShell in the extracted folder on Windows x64 with .NET Framework 4.8.
-2. Run the commands below. The first downloads [ViGEm Client 1.21.256](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client library is separate from the system driver.
+1. Use Windows x64 with .NET Framework 4.8. Extract the release ZIP. Open PowerShell in the extracted folder.
+2. Run the commands below in sequence. The first command downloads [ViGEm Client 1.21.256](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256). It checks the DLL hash. The client library is separate from the system driver.
 3. Check that the tests return `ok: true`. They need no running game and send no input.
 
 ```powershell
@@ -25,11 +25,11 @@ A Windows x64 command-line tool for **Balatro on PC Game Pass and the Microsoft 
 .\bal.exe schema
 ```
 
-Building from source? Run `.\build.cmd` after downloading the client and before running the tests.
+To build from source, run `.\build.cmd` after downloading the client and before running the tests.
 
 ## Read a hand and preview a move
 
-Start the game and open a hand. This example reads only the requested fields plus source, live and revision. It previews the first two cards when available. **It sends no input.**
+Start the game. Open a hand. This example reads only the requested fields plus source, live and revision. It previews the first two cards when available. **It sends no input.**
 
 ```powershell
 $read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
@@ -53,9 +53,9 @@ Replace `$false` with `$true` only after checking the proposed action and the cu
 
 ## Background gamepad mode
 
-For this mode, review and install [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party Windows driver. Virtual Xbox 360 input is visible to other controller-aware apps.
+For this mode, review the requirements for [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party Windows driver. Install the driver. Virtual Xbox 360 input is visible to other controller-aware apps.
 
-Close Balatro first. Run the launcher and let it finish. It temporarily sets `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` for the current user and restores the previous value. Other SDL apps started during that interval can inherit it. Keep Balatro behind other windows without minimizing it.
+Close Balatro. Run the launcher. Wait for the launcher to complete. It temporarily sets `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` for the current user and restores the previous value. Other SDL apps started during that interval can inherit it. Keep Balatro behind other windows without minimizing it.
 
 ```powershell
 .\Start-Background.ps1
@@ -63,9 +63,9 @@ Close Balatro first. Run the launcher and let it finish. It temporarily sets `SD
 .\bal.exe --background json
 ```
 
-Send one request per line. Start with `{"op":"live","fields":["phase","focus_area","focus_index","focus_button","selected","shortcuts"]}`. Check focus before sending a button. Hold Escape to interrupt between taps. Recheck the selection after any interruption.
+Send one request per line. Start with `{"op":"live","fields":["phase","focus_area","focus_index","focus_button","selected","shortcuts"]}`. Check focus before sending a button. Hold Escape to stop the operation between taps. Check the selection again after an interruption.
 
-See `schema.background_actions` for supported operations. It never falls back to the mouse. Keep the JSONL process open to reuse the live reader. Separate CLI calls share one virtual controller per Windows user and session. **After five minutes of inactivity the controller disconnects automatically.** The next controller action reconnects it.
+See `schema.background_actions` for supported operations. Background mode does not use the mouse as an alternative input method. Keep the JSONL process open to reuse the live reader. Separate CLI calls share one virtual controller per Windows user and session. **After five minutes of inactivity the controller disconnects automatically.** The next controller action reconnects it.
 
 | Command | Behavior |
 |---|---|
@@ -75,7 +75,7 @@ See `schema.background_actions` for supported operations. It never falls back to
 
 ## Goal commands in 0.6.0
 
-Use `bal.exe catalog` to read the running game's card definitions, decks, editions, seals, boosters, vouchers, tags, blinds and challenge IDs. Use `live` for the current inventory, hand, shop, owned vouchers and active tags. Card entries include `enhancement`, `edition`, `seal` and `ability`. Missing modifiers are null. Prefer numeric config values over legacy effect labels.
+Use `bal.exe catalog` to read the running game's card definitions, decks, editions, seals, boosters, vouchers, tags, blinds and challenge IDs. Use `live` for the current inventory, hand, shop, owned vouchers and active tags. Card entries include `enhancement`, `edition`, `seal` and `ability`. Missing modifiers are null. Use numeric configuration values when available. These values are preferred to legacy effect labels.
 
 Each example below is an independent command after `bal.exe --background`. Direct commands execute immediately. **Starting a run or challenge can replace the active run on that profile.** The requested profile must already be active. There is no profile deletion command.
 
@@ -114,10 +114,10 @@ Use `bal.exe json` for a stream of requests and responses on stdin and stdout. P
 
 ### Handle each response
 
-- `preview` sends no input. `input_sent` only indicates dispatch. Check the returned state even after `live_changed` or `checkpoint_changed`.
-- For `STALE_REVISION` or `LIVE_STATE_UNAVAILABLE`, read again and replan. A game update can change the LuaJIT layout. WGS data may lag and cannot confirm current selections.
-- For `INPUT_UNCERTAIN`, `UNCONFIRMED` or a lost reply, inspect the game before retrying. **`request_id` correlates replies but does not prevent duplicate actions.** Use one writer per game.
-- Exit codes are 0 for success, 1 for errors and 2 for unconfirmed operations. A stream returns its highest code. Inspect every line.
+- `preview` sends no input. `input_sent` only indicates dispatch. Always check the returned state, even after `live_changed` or `checkpoint_changed`.
+- For `STALE_REVISION` or `LIVE_STATE_UNAVAILABLE`, read the state again. Plan the action again. A game update can change the LuaJIT layout. WGS data may lag and cannot confirm current selections.
+- For `INPUT_UNCERTAIN`, `UNCONFIRMED` or a lost reply, inspect the game before retrying. **`request_id` correlates replies. It does not prevent duplicate actions.** Use one writer per game.
+- Exit codes are 0 for success, 1 for errors and 2 for unconfirmed operations. A stream returns its highest exit code. Inspect each line.
 - Keep `full` output private. The decoded save can include the seed and undealt cards.
 
 Created by ap2332 and Codex with AI-generated content. No game assets are included. Choose [MIT-0](LICENSE-mit-0.md), [0BSD](LICENSE-0bsd.md) or [CC0](LICENSE-cc0.md).

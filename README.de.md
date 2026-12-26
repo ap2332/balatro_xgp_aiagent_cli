@@ -6,7 +6,7 @@
 
 ## Installation und Test
 
-Entpacke die ZIP-Datei und führe diese Befehle in PowerShell aus. Der Test sendet keine Eingaben an das Spiel.
+Entpacke die ZIP-Datei. Öffne PowerShell im entpackten Ordner. Führe die folgenden Befehle nacheinander aus. Der Test sendet keine Eingaben an das Spiel.
 
     .\Get-Client.ps1
     .\Test-Agent.ps1
