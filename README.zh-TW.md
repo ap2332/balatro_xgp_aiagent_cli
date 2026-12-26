@@ -1,4 +1,4 @@
-# Balatro XGP AI Agent CLI
+# ![2332's Balatro XGP AI Agent CLI](docs/assets/2332s-balatro-xgp-ai-agent-cli.svg)
 
 [English](README.md) · [下載最新版](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [Agent 操作指南](AGENT-GUIDE.md) · [JSONL 指令表](README.md#interface) · [0.6.0 圖鑑、切換個人檔案、開新局與自動收款](README.md#goal-commands-in-060)
 

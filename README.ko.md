@@ -1,4 +1,6 @@
-# Balatro XGP AI Agent CLI · 한국어
+# ![2332's Balatro XGP AI Agent CLI](docs/assets/2332s-balatro-xgp-ai-agent-cli.svg)
+
+**한국어**
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [0.6.0 도감, 프로필 전환, 새 게임 및 자동 정산](README.md#goal-commands-in-060)
 

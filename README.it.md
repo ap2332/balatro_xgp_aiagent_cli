@@ -1,4 +1,6 @@
-# Balatro XGP AI Agent CLI · Italiano
+# ![2332's Balatro XGP AI Agent CLI](docs/assets/2332s-balatro-xgp-ai-agent-cli.svg)
+
+**Italiano**
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [0.6.0 Catalogo, profili, nuova partita e riscossione automatica](README.md#goal-commands-in-060)
 
